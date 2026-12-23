@@ -51,7 +51,7 @@ window.addEventListener('DOMContentLoaded', (event) => {
   }
 });
 /*
- *   HotLink Dashboard RNFA — création FRS077 Romuald
+ *   HotLink Dashboard RNFA All-Radio — création FRS077 Romuald
  *   Copyright (C) 2024 by Razvan Marin YO6NAM / www.xpander.ro
  *
  *   This program is free software; you can redistribute it and/or modify

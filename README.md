@@ -270,6 +270,15 @@ mise à jour. La même commande est affichée dans **Mise à jour → Mise à jo
 > Les très anciennes versions (avant octobre 2025) se mettent à jour depuis un autre dépôt :
 > utilisez aussi cette commande une fois.
 
+### Bouton « Mise à jour » indisponible (`command not found` ou `a password is required`)
+
+Le Dashboard est en place mais son script de mise à jour ou ses autorisations manquent. Une seule commande, en root :
+```
+sudo bash /var/www/html/install.sh
+```
+Elle installe `/usr/local/bin/update-dash.sh` et `/usr/local/bin/hotlink-fixperms` à partir des fichiers du Dashboard,
+ajoute les autorisations `sudo` du bouton, remet les droits du site et repasse le système en lecture seule.
+
 ### 5. Méthode de secours (sans le script)
 
 Si le script de mise à jour est absent ou cassé :
@@ -514,6 +523,10 @@ Création : **FRS077 Romuald** — Copyright (C) 2026 - 2027 — pour les hotspo
 - Code de départ : logiciel libre de Razvan Marin **YO6NAM** ([projet](https://github.com/yo6nam/RoLinkX-Dashboard)) — mention obligatoire de la licence GPL
 - [RaspAP](https://github.com/RaspAP/raspap-webgui) — gestion Wi-Fi
 - Rémy Sanchez — `php_serial.class.php`
+- FRS3843 Didier (groupe RNFA) — connexion Wi-Fi par WPS
+- Bibliothèques : [jQuery](https://jquery.com/) (MIT), [Bootstrap](https://getbootstrap.com/) (MIT),
+  [Select2](https://select2.org/) et son thème Bootstrap 5 (MIT), [iziModal](https://github.com/marcelodolza/iziModal) (Apache 2.0),
+  [jQuery Toast](https://github.com/kamranahmedse/jquery-toast-plugin) (MIT), [Mobile Detect](https://github.com/serbanghita/Mobile-Detect) (MIT)
 - [Start Bootstrap — Simple Sidebar](https://startbootstrap.com/template/simple-sidebar) (MIT)
 - Polices [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch), [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono)
   et [DSEG](https://github.com/keshikan/DSEG) (SIL Open Font License, voir `assets/fonts/LICENSES-hotlink.txt`)

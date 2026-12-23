@@ -1,6 +1,6 @@
 <?php
 /*
- *   HotLink Dashboard RNFA — enregistrement de la page Position
+ *   HotLink Dashboard RNFA All-Radio — enregistrement de la page Position
  *   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
  *
  *   POST on=0|1 + clés de [LocationInfo] -> JSON {ok, changed, message}

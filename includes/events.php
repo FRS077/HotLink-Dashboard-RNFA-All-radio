@@ -1,6 +1,6 @@
 <?php
 /*
- *   HotLink Dashboard RNFA — création FRS077 Romuald
+ *   HotLink Dashboard RNFA All-Radio — création FRS077 Romuald
  *   Copyright (C) 2023 by Razvan Marin YO6NAM / www.xpander.ro
  *   Modifications : Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
  *

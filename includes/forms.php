@@ -1,8 +1,18 @@
 <?php
 /*
- *   RoLinkX Dashboard v3.7 - Module Wi-Fi
- *   Copyright (C) 2024 by Razvan Marin YO6NAM / www.xpander.ro
+ *   HotLink Dashboard RNFA All-Radio — formulaires des pages (Wi-Fi, SVXLink, APRS, journaux, Config…)
+ *   D'après RoLinkX Dashboard v3.7 — Copyright (C) 2024 by Razvan Marin YO6NAM / www.xpander.ro
  *   Modifications : Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+ *
+ *   This program is free software; you can redistribute it and/or modify
+ *   it under the terms of the GNU General Public License as published by
+ *   the Free Software Foundation; either version 2 of the License, or
+ *   (at your option) any later version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *   GNU General Public License for more details.
  */
 
 if (isset($_GET['scan'])) {

@@ -2,7 +2,12 @@
 #######################
 # RoLinkX Dashboard v3.64
 # Setup script for minimum dashboard requirements
+# Copyright (C) by Razvan Marin YO6NAM / www.xpander.ro
 # Modifications : Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
+#
+# This program is free software; you can redistribute it and/or modify it under the terms of the
+# GNU General Public License as published by the Free Software Foundation; either version 2 of the
+# License, or (at your option) any later version. It is distributed WITHOUT ANY WARRANTY.
 
 wlanCfgFile="/etc/wpa_supplicant/wpa_supplicant.conf"
 

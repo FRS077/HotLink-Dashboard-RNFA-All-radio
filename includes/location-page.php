@@ -1,6 +1,6 @@
 <?php
 /*
- *   HotLink Dashboard RNFA — page Position (index.php?p=loc)
+ *   HotLink Dashboard RNFA All-Radio — page Position (index.php?p=loc)
  *   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
  *
  *   Active ou désactive l'envoi de la position du HotLink (LOCATION_INFO dans [GLOBAL])
