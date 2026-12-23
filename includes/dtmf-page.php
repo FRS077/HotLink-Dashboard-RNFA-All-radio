@@ -70,19 +70,8 @@ function dtmfPageForm()
         $tgHtml .= '<button type="button" class="hl-tgbtn" data-cmd="551' . $t[0] . '#" data-tg="' . $t[0] . '"><b>' . $t[0] . '</b><span>' . $t[1] . '</span></button>';
     }
 
-    // Profils SVXLink et leur code DTMF
-    require_once __DIR__ . '/profiles.php';
-    $active   = hlProfileActive();
-    $profHtml = '';
-    foreach (hlProfilesList() as $pr) {
-        $cur       = ($pr['file'] === $active);
-        $profHtml .= '<button type="button" class="hl-fn hl-prof-btn' . ($cur ? ' cur' : '') . '" data-profile="' . htmlspecialchars($pr['file']) . '" data-name="' . htmlspecialchars($pr['name']) . '" title="' . htmlspecialchars($pr['reflector']) . '">'
-            . '<span class="c">' . htmlspecialchars($pr['dtmf']) . '#</span><span class="l">' . htmlspecialchars($pr['name']) . '</span></button>';
-    }
-    $profBlock = ($profHtml !== '')
-        ? '<div class="hl-dt-h">Profils (changer de réflecteur)</div><div class="hl-prof">' . $profHtml . '</div>
-        <p class="hl-dt-hint">Cliquez sur un profil pour l’appliquer : le HotLink change de réflecteur et se reconnecte en ~10 s. Les profils se créent dans la page <a href="./?p=svx">SVXLink</a>.</p>'
-        : '<div class="hl-dt-h">Profils (changer de réflecteur)</div><p class="hl-dt-hint">Aucun profil pour l’instant : créez-en un dans la page <a href="./?p=svx">SVXLink</a>, il recevra automatiquement son code DTMF.</p>';
+    // All-Radio : relais fixe, pas de profils
+    $profBlock = '';
 
     $fnHtml = '';
     foreach ($groups as $title => $items) {

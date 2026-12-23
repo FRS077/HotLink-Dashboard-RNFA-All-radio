@@ -74,7 +74,6 @@ function aideForm()
       <li>Après modification d’un ou plusieurs paramètres, <b>il est important de sauvegarder</b>.</li>
       <li>Si vous êtes sur le <b>RNFA</b>, après les modifications il faut <b>absolument faire une sauvegarde</b>.</li>
       <li>Dans <b>Réflecteur (IP/DNS)</b>, mettez l’adresse du serveur : <b>rnfa.fr</b>.</li>
-      <li><b>Créez un nouveau profil</b>, nommez-le <b>RNFA</b>, puis <b>sauvegardez</b>.</li>
       <li>Après l’enregistrement, SVXLink redémarre : <b>attendez 1 à 2 minutes</b> avant de tester (le réflecteur peut refuser la connexion pendant ce temps).</li>
     </ol>
     <h3>Mode expert / mode débutant</h3>
@@ -100,7 +99,7 @@ function aideForm()
 
     <h2>Section : Mise à jour</h2>
     <ul>
-      <li><b>Lancer la mise à jour</b> : installe la dernière version publiée. Vos réglages et profils sont conservés.</li>
+      <li><b>Lancer la mise à jour</b> : installe la dernière version publiée. Vos réglages sont conservés.</li>
       <li><b>Mise à jour automatique</b> : interrupteur en bas de la page ; le HotLink se met à jour chaque nuit à 3 h 00.</li>
       <li>Une nouvelle version est signalée par un point sur le menu <b>Mise à jour</b> (vérification toutes les 5 minutes).</li>
     </ul>
@@ -129,7 +128,7 @@ function aideForm()
     <h3>Mot de passe oublié</h3>
     <p>Connectez-vous au HotLink en SSH (identifiant <code>root</code>) et tapez :</p>
     <pre class="hl-aide-pre">sudo mount -o remount,rw /
-sudo rm /var/www/html/profiles/hl-auth.php
+sudo rm /var/lib/hotlink-dashboard/hl-auth.php
 sudo mount -o remount,ro /</pre>
     <p>Le Dashboard est alors accessible sans mot de passe : définissez-en un nouveau dans <b>Config</b>.</p>
 
@@ -143,7 +142,7 @@ sudo mount -o remount,ro /</pre>
     <table class="table hl-aide-table">
       <tr><th>Section</th><th>Point clé</th></tr>
       <tr><td>Wi-Fi</td><td>Toujours sauvegarder</td></tr>
-      <tr><td>SVXLink</td><td>Profil RNFA + rnfa.fr</td></tr>
+      <tr><td>SVXLink</td><td>Réflecteur rnfa.fr, puis Sauvegarder</td></tr>
       <tr><td>SVXLink</td><td>Après « Sauvegarder », attendre 1 à 2 minutes avant de tester</td></tr>
       <tr><td>Position</td><td>Indicatif EL-… ou ER-… obligatoire</td></tr>
       <tr><td>Config</td><td>Mot de passe : champ vide = pas de changement</td></tr>

@@ -3,8 +3,8 @@
  *   HotLink Dashboard — protection par mot de passe
  *   Copyright (C) 2026 - 2027 FRS077 Romuald — groupe RNFA — rnfa.fr — contact.amc62@orange.fr
  *
- *   - Mot de passe stocké chiffré (password_hash / bcrypt, en JSON) dans profiles/hl-auth.php :
- *       · dossier conservé par les mises à jour (rsync --exclude profiles) et exclu de Git ;
+ *   - Mot de passe stocké chiffré (password_hash / bcrypt, en JSON) dans /var/lib/hotlink-dashboard/hl-auth.php :
+ *       · hors du site web, jamais touché par les mises à jour ni publié sur GitHub ;
  *       · fichier PHP : le serveur l'exécute, son contenu n'est jamais envoyé au navigateur.
  *   - Cookie "hl_auth" : jeton HMAC qui ne révèle rien du mot de passe ; il change
  *     quand le mot de passe change (toutes les sessions sont alors déconnectées).
@@ -28,9 +28,19 @@
 
 if (!function_exists('hlAuthOk')) {
 
+    /* Données privées du Dashboard, hors du site web et gardées par les mises à jour */
+    function hlDataDir()
+    {
+        return '/var/lib/hotlink-dashboard';
+    }
+
     function hlAuthFile()
     {
-        return dirname(__DIR__) . '/profiles/hl-auth.php';
+        // ancien emplacement tant que la mise à jour n'a pas créé le nouveau dossier
+        if (!is_dir(hlDataDir()) && is_file(dirname(__DIR__) . '/profiles/hl-auth.php')) {
+            return dirname(__DIR__) . '/profiles/hl-auth.php';
+        }
+        return hlDataDir() . '/hl-auth.php';
     }
 
     function hlAuthLegacyFile()

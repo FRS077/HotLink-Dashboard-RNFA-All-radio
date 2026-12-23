@@ -9,14 +9,39 @@
 #     - par le Dashboard (sudo) à l'ouverture des pages et avant chaque enregistrement ;
 #     - par la tâche /etc/cron.d/hotlink-fixperms (au démarrage puis toutes les 2 min),
 #       avec --check : rien n'est fait si les droits sont déjà bons.
-#   Le chemin est fixe : ce script ne touche à rien d'autre que /var/www/html.
+#   Les chemins sont fixes : ce script ne touche qu'à /var/www/html et /var/lib/hotlink-dashboard.
 
 WEB_DIR=/var/www/html
 [ -d "$WEB_DIR" ] || exit 1
 
+# Données privées du Dashboard (mot de passe, copie avant restauration) : /var/lib/hotlink-dashboard,
+# hors du site web. Reprise automatique depuis l'ancien dossier profiles/, qui est ensuite supprimé.
+DATA_DIR=/var/lib/hotlink-dashboard
+if [ ! -d "$DATA_DIR" ] || [ -e "$WEB_DIR/profiles" ]; then
+    mro=0
+    if findmnt -no OPTIONS / 2>/dev/null | grep -qw ro; then
+        mro=1
+        mount -o remount,rw / || exit 1
+    fi
+    mkdir -p "$DATA_DIR"
+    if [ -f "$WEB_DIR/profiles/hl-auth.php" ] && [ ! -f "$DATA_DIR/hl-auth.php" ]; then
+        cp -p "$WEB_DIR/profiles/hl-auth.php" "$DATA_DIR/hl-auth.php"
+    fi
+    if [ -f "$WEB_DIR/profiles/.avant-restauration.tar.gz" ] && [ ! -f "$DATA_DIR/avant-restauration.tar.gz" ]; then
+        cp -p "$WEB_DIR/profiles/.avant-restauration.tar.gz" "$DATA_DIR/avant-restauration.tar.gz"
+    fi
+    # l'ancien dossier n'est supprimé que si le mot de passe est bien à l'abri
+    if [ ! -f "$WEB_DIR/profiles/hl-auth.php" ] || [ -f "$DATA_DIR/hl-auth.php" ]; then
+        rm -rf "$WEB_DIR/profiles"
+    fi
+    chown -R www-data:www-data "$DATA_DIR"
+    chmod 750 "$DATA_DIR"
+    [ "$mro" = 1 ] && mount -o remount,ro /
+fi
+
 # --check : on ne fait rien si tout appartient déjà à www-data (aucune écriture, aucun remontage)
 if [ "$1" = "--check" ]; then
-    [ -z "$(find "$WEB_DIR" ! -user www-data -print -quit 2>/dev/null)" ] && exit 0
+    [ -z "$(find "$WEB_DIR" "$DATA_DIR" ! -user www-data -print -quit 2>/dev/null)" ] && exit 0
 fi
 
 ro=0
@@ -25,8 +50,8 @@ if findmnt -no OPTIONS / 2>/dev/null | grep -qw ro; then
     mount -o remount,rw / || exit 1
 fi
 
-chown -R www-data:www-data "$WEB_DIR"
-chmod -R u+rwX "$WEB_DIR"
+chown -R www-data:www-data "$WEB_DIR" "$DATA_DIR"
+chmod -R u+rwX "$WEB_DIR" "$DATA_DIR"
 rc=$?
 
 [ "$ro" = 1 ] && mount -o remount,ro /

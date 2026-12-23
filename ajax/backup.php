@@ -9,7 +9,7 @@
  *        -> JSON {ok, message, mem}
  *
  *   Contenu de la sauvegarde (dossier hotlink-backup/) :
- *     rolink.conf, rolink.json, profiles/*.json, sa818pgm.log,
+ *     rolink.conf, rolink.json,
  *     settings.json (réglages du Dashboard), sa818-memoires.json, manifest.txt
  *   Ne contient PAS : le mot de passe du Dashboard, le Wi-Fi.
  *
@@ -42,7 +42,7 @@ if ($hlTz !== '' && in_array($hlTz, timezone_identifiers_list(), true)) {
 const HL_CONF     = '/opt/rolink/conf/rolink.conf';
 const HL_JSON     = '/opt/rolink/conf/rolink.json';
 define('HL_WEB', realpath(__DIR__ . '/..'));
-define('HL_PROFILES', HL_WEB . '/profiles');
+define('HL_DATA', '/var/lib/hotlink-dashboard');   // copie de sécurité avant restauration
 define('HL_CONFIG', HL_WEB . '/config.php');
 
 $action = isset($_POST['action']) ? $_POST['action'] : '';
@@ -83,7 +83,7 @@ function hlRmTree($dir)
 function hlBuildTree($root, $memJson = null)
 {
     $b = $root . '/hotlink-backup';
-    mkdir($b . '/profiles', 0700, true);
+    mkdir($b, 0700, true);
     $list = [];
     if (is_readable(HL_CONF)) {
         copy(HL_CONF, $b . '/rolink.conf');
@@ -92,14 +92,6 @@ function hlBuildTree($root, $memJson = null)
     if (is_readable(HL_JSON)) {
         copy(HL_JSON, $b . '/rolink.json');
         $list[] = 'rolink.json';
-    }
-    foreach (glob(HL_PROFILES . '/*.json') ?: [] as $p) {
-        copy($p, $b . '/profiles/' . basename($p));
-        $list[] = 'profiles/' . basename($p);
-    }
-    if (is_readable(HL_PROFILES . '/sa818pgm.log')) {
-        copy(HL_PROFILES . '/sa818pgm.log', $b . '/sa818pgm.log');
-        $list[] = 'sa818pgm.log';
     }
     $cfg = is_readable(HL_CONFIG) ? (include HL_CONFIG) : [];
     if (is_array($cfg)) {
@@ -120,7 +112,7 @@ function hlBuildTree($root, $memJson = null)
         'Date    : ' . date('Y-m-d H:i:s') . "\n" .
         'Version : ' . $ver . "\n" .
         "Fichiers :\n  " . implode("\n  ", $list) . "\n\n" .
-        "ATTENTION : rolink.conf et les profils contiennent la clé d'authentification\n" .
+        "ATTENTION : rolink.conf contient la clé d'authentification\n" .
         "du réflecteur. Ne partagez pas ce fichier.\n");
     return $b;
 }
@@ -238,7 +230,7 @@ function hlBackupRestore()
         $d = json_decode(file_get_contents($b . '/sa818-memoires.json'), true);
         $mem = is_array($d) ? $d : null;
     }
-    if ($conf === null && $json === null && !$profiles && $pgm === null && $newCfg === null && $mem === null) {
+    if ($conf === null && $json === null && $newCfg === null) {
         hlRmTree($tmp);
         return ['ok' => false, 'message' => 'La sauvegarde est vide.'];
     }
@@ -249,7 +241,8 @@ function hlBackupRestore()
     // copie de sécurité de la configuration actuelle
     $safe = hlTmpDir();
     hlBuildTree($safe);
-    exec('tar -czf ' . escapeshellarg(HL_PROFILES . '/.avant-restauration.tar.gz') . ' -C ' . escapeshellarg($safe) . ' hotlink-backup 2>/dev/null');
+    $safeDir = is_dir(HL_DATA) && is_writable(HL_DATA) ? HL_DATA : sys_get_temp_dir();
+    exec('tar -czf ' . escapeshellarg($safeDir . '/avant-restauration.tar.gz') . ' -C ' . escapeshellarg($safe) . ' hotlink-backup 2>/dev/null');
     hlRmTree($safe);
 
     $done = [];
@@ -268,16 +261,7 @@ function hlBackupRestore()
         }
         $done[] = 'infos du node';
     }
-    foreach ($profiles as $n => $txt) {
-        file_put_contents(HL_PROFILES . '/' . $n, $txt);
-    }
-    if ($profiles) {
-        $done[] = count($profiles) . ' profil(s)';
-    }
-    if ($pgm !== null) {
-        file_put_contents(HL_PROFILES . '/sa818pgm.log', $pgm);
-        $done[] = 'réglage SA818';
-    }
+    // All-Radio : les profils et le réglage SA818 d'une ancienne sauvegarde sont ignorés
     if ($newCfg !== null) {
         hlConfigSave($newCfg); // corrige les droits si besoin
         $done[] = 'réglages du Dashboard';

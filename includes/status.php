@@ -238,8 +238,9 @@ function getCpuStats($ajax = 0)
         $cpuLoad     = getServerLoad();
         $avgLoad     = (is_null($cpuLoad)) ? 'N/A' : number_format($cpuLoad, 2) . "%";
         $thermalZone = file('/sys/devices/virtual/thermal/thermal_zone0/temp', FILE_IGNORE_NEW_LINES);
+        // correction +38 °C pour les cartes dont le capteur annonce une valeur trop basse (option de Config)
         $rawTemp     = ($config['cfgTempOffset'] == 'true') ? $thermalZone[0] + 38000 : $thermalZone[0];
-        $cpuTemp     = substr($rawTemp, 0, -3);
+        $cpuTemp     = (int) round((int) $rawTemp / 1000);   // degrés arrondis (31960 -> 32)
         $tempWarning = ($cpuTemp > 70) ? 'bg-warning text-dark' : '';
         $svxState    = getSVXLinkStatus(1);
         return json_encode(array($avgLoad, $cpuTemp . '℃', $tempWarning, $svxState));

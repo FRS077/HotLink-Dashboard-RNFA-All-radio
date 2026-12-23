@@ -45,7 +45,7 @@ if (!function_exists('hlConfigDefaults')) {
             'cfgKernel'      => 'true',
             'cfgDetectSa'    => 'true',
             'cfgFreeSpace'   => 'true',
-            'cfgTempOffset'  => 'true',
+            'cfgTempOffset'  => 'false',   // correction +38 °C désactivée par défaut
             'cfgAutoConnect' => 'true',
         );
     }
@@ -80,7 +80,7 @@ if (!function_exists('hlConfigDefaults')) {
     }
 
     /*
-     * Vérification automatique : si le site, config.php ou profiles/ ne sont plus modifiables
+     * Vérification automatique : si le site, config.php ou /var/lib/hotlink-dashboard ne sont plus modifiables
      * par le Dashboard (fichiers copiés en root…), les droits sont remis tout seuls.
      * Quelques tests de fichiers seulement : appelée à chaque page et avant chaque enregistrement.
      */
@@ -92,8 +92,9 @@ if (!function_exists('hlConfigDefaults')) {
         }
         $done = true;
         $web  = dirname(__DIR__);
-        $chk  = [$web, $web . '/config.php', $web . '/profiles'];
-        foreach ((array) glob($web . '/profiles/*') as $f) {
+        $data = '/var/lib/hotlink-dashboard';
+        $chk  = [$web, $web . '/config.php', $data];
+        foreach ((array) glob($data . '/*') as $f) {
             $chk[] = $f;
         }
         clearstatcache();

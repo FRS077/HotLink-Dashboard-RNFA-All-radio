@@ -15,6 +15,6 @@ return array (
   'cfgKernel' => 'true',
   'cfgDetectSa' => 'true',
   'cfgFreeSpace' => 'true',
-  'cfgTempOffset' => 'true',
+  'cfgTempOffset' => 'false',
   'cfgAutoConnect' => 'true',
 );

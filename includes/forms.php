@@ -285,7 +285,7 @@ function svxForm()
 
     global $cfgFile, $config, $pinsArray, $cfgRefFile;
     $svxPinsArray = array();
-    $saDetect     = sa8x8Detect();
+    $saDetect     = null; // All-Radio : pas de module SA818 / SA868 (tous les réglages audio restent affichés)
     /* Convert pins to both states (normal/inverted) */
     foreach ($pinsArray as $pin) {
         $svxPinsArray[] = 'gpio' . $pin;
@@ -345,7 +345,8 @@ function svxForm()
     preg_match('/(SHORT_IDENT_INTERVAL=)(\d+)/', $cfgFileData, $varShortIdent);
     preg_match('/(LONG_IDENT_INTERVAL=)(\d+)/', $cfgFileData, $varLongIdent);
     /* TimeOut Timer (TX) */
-    preg_match('/(TIMEOUT=)(\d+)\nTX/', $cfgFileData, $varTxTimeout);
+    preg_match('/^[ \t]*TX[ \t]*=[ \t]*(\w+)/m', $cfgFileData, $hlTxM); $hlTxSec = preg_quote(isset($hlTxM[1]) ? $hlTxM[1] : 'TxLocal', '/');   // section d'émission (TX=TxLocal)
+    preg_match('/\[' . $hlTxSec . '\][^\[]*?\n[ \t]*(TIMEOUT=)(\d+)/', $cfgFileData, $varTxTimeout);   // section d'émission seulement (pas le TIMEOUT du lien)   // [TxLocal] seulement (pas le TIMEOUT du lien)
     $txTimeOutValue = (isset($varTxTimeout[2])) ? 'value=' . $varTxTimeout[2] : '';
     /* DeEmphasis (RX) */
     preg_match('/(DEEMPHASIS=)(\d+)\n/', $cfgFileData, $varDeEmphasis);
@@ -437,29 +438,9 @@ function svxForm()
           <label class="form-check-label" for="svx_mode"><strong>Mode expert</strong> (aides masquées) &mdash; activez pour le <strong>mode débutant</strong> (afficher les aides)</label>
         </div>';
     $svxForm .= '<div id="svx_wrap" class="svx-expert">';
-    $svxForm .= $hlInUse . $profileOption;
+    // All-Radio : relais fixe, pas de profils (ni choix, ni création)
     $svxForm .= '<div class="separator" style="cursor:pointer;" data-bs-toggle="collapse" data-bs-target="#svx_general" aria-expanded="true" aria-controls="svx_general">Général &#9662; <small>(cliquer pour afficher / masquer)</small></div>';
     $svxForm .= '<div class="collapse show" id="svx_general">';
-    $svxForm .= '<div class="input-group input-group-sm mb-1">
-          <span class="input-group-text bg-info text-white" style="width: 10rem;">Créer un nouveau profil</span>
-          <input id="svx_prn" type="text" class="form-control" placeholder="Donnez un nom à votre profil" aria-label="Profile name" aria-describedby="svx_prn_help">
-        </div>
-        <div id="svx_prn_help" class="form-text mb-2">
-          Donnez un nom &agrave; la configuration actuelle pour l&rsquo;enregistrer sous forme de profil r&eacute;utilisable.
-        </div>
-        <div class="input-group input-group-sm mb-1 hl-pdc">
-          <span class="input-group-text" style="width: 8rem;">Code DTMF</span>
-          <select id="hlPdcMode" class="form-select" aria-label="Code DTMF du profil">
-            <option value="auto" selected>Automatique</option>
-            <option value="perso">Personnalisé…</option>
-          </select>
-          <span class="input-group-text hl-pdc-perso" hidden>9</span>
-          <input id="svx_pdc" type="text" inputmode="numeric" maxlength="3" class="form-control hl-pdc-perso" placeholder="ex. 2" aria-label="Chiffres après le 9" hidden>
-          <span class="input-group-text hl-pdc-perso" hidden>#</span>
-        </div>
-        <div id="hlPdcHelp" class="form-text mb-2" data-next="' . htmlspecialchars($hlNext) . '">
-          Automatique : ce profil recevra le code <b>' . htmlspecialchars($hlNext) . '#</b> (un profil existant garde le sien).
-        </div>';
     $svxForm .= '<div class="input-group input-group-sm mb-1">
           <span class="input-group-text" style="width: 8rem;">Réflecteur (IP/DNS)</span>
           <input id="svx_ref" type="text" class="form-control" placeholder="rnfa.fr" aria-label="Server address" aria-describedby="svx_ref_help" ' . $reflectorValue . '>
@@ -688,6 +669,10 @@ function svxForm()
     $svxForm .= '<div class="input-group input-group-sm mb-1">
             <label class="input-group-text" for="svx_mag" style="width: 8rem;">Gain général (TX)</label>
             <select id="svx_mag" class="form-select" aria-describedby="svx_mag_help">' . PHP_EOL;
+    // valeur actuelle hors de la liste (ex. MASTER_GAIN=10 réglé à la main) : proposée en premier pour ne pas la perdre
+    if ($masterGainValue !== '' && ((float) $masterGainValue > 6 || (float) $masterGainValue < -6 || fmod((float) $masterGainValue * 4, 1) != 0)) {
+        $svxForm .= '<option value="' . (float) $masterGainValue . '" selected>' . (((float) $masterGainValue > 0) ? '+' : '') . (float) $masterGainValue . ' dB (actuel)</option>' . PHP_EOL;
+    }
     for ($gain = 6; $gain >= -6; $gain -= .25) {
         $svxForm .= '<option value="' . $gain . '"' . ($gain == $masterGainValue ? ' selected' : '') . '>' . (($gain > 0) ? '+' . $gain : $gain) . ' dB</option>' . PHP_EOL;
     }
@@ -1198,9 +1183,7 @@ function cfgForm()
     global $pinsArray, $config;
     $ttysArray = array(1, 2, 3);
     $version   = version();
-    if ($version && $version['date'] >= 20230126) {
-        $saDetect = sa8x8Detect();
-    }
+    $saDetect  = null; // All-Radio : pas de module SA818 / SA868
 
     $statusPageItems = array(
         'cfgHostname'   => 'Nom d’hôte',
@@ -1215,7 +1198,7 @@ function cfgForm()
         'cfgDTMF'       => 'Envoi DTMF',
         'cfgKernel'     => 'Version du noyau',
         'cfgFreeSpace'  => 'Espace libre',
-        'cfgTempOffset' => 'Température du processeur',
+        'cfgTempOffset' => 'Corriger la température (+38 °C)',
     );
 
     // Get mixer's current values
@@ -1261,13 +1244,6 @@ function cfgForm()
     }
     $configData .= '</select>
         <label for="timezone">Fuseau horaire</label>
-    </div>
-    <div class="form-floating m-2">
-        <select id="cfgAutoConnect" name="cfgAutoConnect" class="form-select" aria-label="Auto connect">' . PHP_EOL;
-    $configData .= '<option ' . (($config['cfgAutoConnect'] == 'true') ? 'selected' : null) . ' value="true">Oui</option>
-                        <option ' . (($config['cfgAutoConnect'] == 'false') ? 'selected' : null) . ' value="false">Non</option>';
-    $configData .= '</select>
-        <label for="cfgAutoConnect">Connexion automatique lors du changement de profil</label>
     </div>
     <div class="form-floating m-2">
         <input id="accessPassword" type="password" class="form-control" autocomplete="new-password" aria-label="Mot de passe du Dashboard" placeholder=" ">';

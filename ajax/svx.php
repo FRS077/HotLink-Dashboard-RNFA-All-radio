@@ -62,7 +62,7 @@ $oldVar       = $newVar       = $oldElVar       = $newElVar       = $profiles   
 $version = version();
 
 // Populate profile from GET vars
-$frmLoadProfile = (isset($_GET['lpn'])) ? filter_input(INPUT_GET, 'lpn', FILTER_SANITIZE_ADD_SLASHES) : '';
+$frmLoadProfile = '';   // All-Radio : pas de profils
 
 // Proxy list (EchoLink)
 if (isset($_GET['getProxyList'])) {
@@ -79,8 +79,8 @@ if (isset($_GET['getProxyList'])) {
 }
 
 // Retrieve POST vars (defaults if empty values to avoid locking the config file)
-// Roger Beep, modules, annonce : "0" est un vrai choix (Non / Aucun), il ne doit pas devenir la valeur par défaut
-$frmProfile     = (isset($_POST['prn'])) ? filter_input(INPUT_POST, 'prn', FILTER_SANITIZE_ADD_SLASHES) : '';
+// Roger Beep, modules, annonce, délais, gains : "0" est une vraie valeur, elle ne doit pas devenir la valeur par défaut
+$frmProfile     = '';   // All-Radio : pas de profils
 $frmReflector   = (empty($_POST['ref'])) ? 'rnfa.fr' : preg_replace('/^(http(s)?:\/\/)?(www.)?|(\/)/i', '', filter_input(INPUT_POST, 'ref', FILTER_SANITIZE_ADD_SLASHES));
 $frmPort        = (empty($_POST['prt'])) ? '5300' : filter_input(INPUT_POST, 'prt', FILTER_SANITIZE_NUMBER_INT);
 $frmCallsign    = (empty($_POST['cal'])) ? 'USER' : preg_replace('/[^\w-]/', '', filter_input(INPUT_POST, 'cal', FILTER_SANITIZE_ADD_SLASHES));
@@ -96,21 +96,21 @@ $frmBitrate     = (empty($_POST['cbr'])) ? '20000' : filter_input(INPUT_POST, 'c
 $frmRogerBeep   = (!isset($_POST['rgr']) || $_POST['rgr'] === '') ? '1' : filter_input(INPUT_POST, 'rgr', FILTER_SANITIZE_NUMBER_INT);
 $frmRxGPIO      = (empty($_POST['rxp'])) ? 'gpio10' : filter_input(INPUT_POST, 'rxp', FILTER_SANITIZE_ADD_SLASHES);
 $frmTxGPIO      = (empty($_POST['txp'])) ? 'gpio7' : filter_input(INPUT_POST, 'txp', FILTER_SANITIZE_ADD_SLASHES);
-$frmDefaultTg   = (empty($_POST['dtg'])) ? '59' : trim(filter_input(INPUT_POST, 'dtg', FILTER_SANITIZE_NUMBER_INT));
+$frmDefaultTg   = (!isset($_POST['dtg']) || $_POST['dtg'] === '') ? '59' : trim(filter_input(INPUT_POST, 'dtg', FILTER_SANITIZE_NUMBER_INT));
 $frmMonitorTgs  = (empty($_POST['mtg'])) ? '59' : filter_input(INPUT_POST, 'mtg', FILTER_SANITIZE_ADD_SLASHES);
-$frmTgTimeOut   = (empty($_POST['tgt'])) ? '30' : filter_input(INPUT_POST, 'tgt', FILTER_SANITIZE_NUMBER_INT);
+$frmTgTimeOut   = (!isset($_POST['tgt']) || $_POST['tgt'] === '') ? '30' : filter_input(INPUT_POST, 'tgt', FILTER_SANITIZE_NUMBER_INT);
 $frmACStatus    = (!isset($_POST['acs']) || $_POST['acs'] === '') ? '1' : filter_input(INPUT_POST, 'acs', FILTER_SANITIZE_NUMBER_INT);
-$frmDeEmphasis  = (empty($_POST['rxe'])) ? '0' : filter_input(INPUT_POST, 'rxe', FILTER_SANITIZE_NUMBER_INT);
-$frmPreEmphasis = (empty($_POST['txe'])) ? '0' : filter_input(INPUT_POST, 'txe', FILTER_SANITIZE_NUMBER_INT);
-$frmMasterGain  = (empty($_POST['mag'])) ? '0' : filter_input(INPUT_POST, 'mag', FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-$frmLimiter     = (empty($_POST['lim'])) ? '0' : filter_input(INPUT_POST, 'lim', FILTER_SANITIZE_NUMBER_FLOAT);
-$frmReconnectS  = (empty($_POST['res'])) ? '5' : filter_input(INPUT_POST, 'res', FILTER_SANITIZE_NUMBER_INT);
-$frmTxTimeOut   = (empty($_POST['txt'])) ? '280' : filter_input(INPUT_POST, 'txt', FILTER_SANITIZE_NUMBER_INT);
-$frmSqlDelay    = (empty($_POST['sqd'])) ? '100' : filter_input(INPUT_POST, 'sqd', FILTER_SANITIZE_NUMBER_INT);
-$frmDelProfile  = (empty($_POST['prd'])) ? '' : filter_input(INPUT_POST, 'prd', FILTER_SANITIZE_ADD_SLASHES);
-$frmFanStart    = (empty($_POST['fan'])) ? '0' : filter_input(INPUT_POST, 'fan', FILTER_SANITIZE_NUMBER_INT);
+$frmDeEmphasis  = (!isset($_POST['rxe']) || $_POST['rxe'] === '') ? '0' : filter_input(INPUT_POST, 'rxe', FILTER_SANITIZE_NUMBER_INT);
+$frmPreEmphasis = (!isset($_POST['txe']) || $_POST['txe'] === '') ? '0' : filter_input(INPUT_POST, 'txe', FILTER_SANITIZE_NUMBER_INT);
+$frmMasterGain  = (!isset($_POST['mag']) || $_POST['mag'] === '') ? '0' : filter_input(INPUT_POST, 'mag', FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+$frmLimiter     = (!isset($_POST['lim']) || $_POST['lim'] === '') ? '0' : filter_input(INPUT_POST, 'lim', FILTER_SANITIZE_NUMBER_FLOAT);
+$frmReconnectS  = (!isset($_POST['res']) || $_POST['res'] === '') ? '5' : filter_input(INPUT_POST, 'res', FILTER_SANITIZE_NUMBER_INT);
+$frmTxTimeOut   = (!isset($_POST['txt']) || $_POST['txt'] === '') ? '240' : filter_input(INPUT_POST, 'txt', FILTER_SANITIZE_NUMBER_INT);
+$frmSqlDelay    = (!isset($_POST['sqd']) || $_POST['sqd'] === '') ? '100' : filter_input(INPUT_POST, 'sqd', FILTER_SANITIZE_NUMBER_INT);
+$frmDelProfile  = '';   // All-Radio : pas de profils
+$frmFanStart    = (!isset($_POST['fan']) || $_POST['fan'] === '') ? '0' : filter_input(INPUT_POST, 'fan', FILTER_SANITIZE_NUMBER_INT);
 $frmModules     = (!isset($_POST['mod']) || $_POST['mod'] === '') ? '1' : filter_input(INPUT_POST, 'mod', FILTER_SANITIZE_NUMBER_INT);
-$frmTxDelay     = (empty($_POST['txd'])) ? '300' : filter_input(INPUT_POST, 'txd', FILTER_SANITIZE_NUMBER_INT);
+$frmTxDelay     = (!isset($_POST['txd']) || $_POST['txd'] === '') ? '300' : filter_input(INPUT_POST, 'txd', FILTER_SANITIZE_NUMBER_INT);
 
 /* EchoLink module */
 $frmElCallsign        = preg_replace('/[^\w-]/', '', filter_input(INPUT_POST, 'el_cal', FILTER_SANITIZE_ADD_SLASHES));
@@ -166,7 +166,8 @@ preg_match('/(PTT_PIN=)(\S+)/', $oldCfg, $varTxGPIO);
 preg_match('/(MONITOR_TGS=)(.+)/', $oldCfg, $varMonitorTgs);
 preg_match('/(TG_SELECT_TIMEOUT=)(\d+)/', $oldCfg, $varTgSelTimeOut);
 preg_match('/(SQL_DELAY=)(\d+)/', $oldCfg, $varSqlDelay);
-preg_match('/(TIMEOUT=)(\d+)\nTX/', $oldCfg, $varTxTimeout);
+preg_match('/^[ \t]*TX[ \t]*=[ \t]*(\w+)/m', $oldCfg, $hlTxM); $hlTxSec = preg_quote(isset($hlTxM[1]) ? $hlTxM[1] : 'TxLocal', '/');   // section d'émission (TX=TxLocal)
+preg_match('/\[' . $hlTxSec . '\][^\[]*?\n[ \t]*(TIMEOUT=)(\d+)/', $oldCfg, $varTxTimeout);   // section d'émission seulement (pas le TIMEOUT du lien)   // [TxLocal] seulement (pas le TIMEOUT du lien)
 // Since 1.7.99.62
 preg_match('/(HOSTS=)(\S+)/', $oldCfg, $varRefHosts);
 preg_match('/(HOST_PORT=)(\d+)/', $oldCfg, $varPorts);
@@ -398,8 +399,8 @@ if ($sqlDelayValue != $frmSqlDelay) {
     ++$changes;
 }
 
-$oldVar[15] = '/(TIMEOUT=)(\d+)\nTX/';
-$newVar[15] = '${1}' . $frmTxTimeOut . PHP_EOL . 'TX';
+$oldVar[15] = '/(\[' . $hlTxSec . '\][^\[]*?\n[ \t]*TIMEOUT=)(\d+)/';   // durée max d'émission, dans [TxLocal] quel que soit l'ordre des lignes
+$newVar[15] = '${1}' . $frmTxTimeOut;
 if ($txTimeOutValue != $frmTxTimeOut) {
     ++$changes;
 }
@@ -634,6 +635,10 @@ if ($changes > 0) {
     // Stop SVXLink service before attempting anything
     serviceControl('rolink.service', 'stop');
     $newCfg = preg_replace($oldVar, $newVar, $oldCfg);
+    // pas de ligne TIMEOUT= dans la section d'émission : on l'ajoute juste sous le titre de la section
+    if (!preg_match('/\[' . $hlTxSec . '\][^\[]*?\n[ \t]*TIMEOUT=\d+/', $newCfg)) {
+        $newCfg = preg_replace('/(\[' . $hlTxSec . '\][^\n]*\n)/', '${1}TIMEOUT=' . $frmTxTimeOut . "\n", $newCfg, 1);
+    }
     toggleFS(true);
     file_put_contents($newFile, $newCfg);
     exec("/usr/bin/sudo /usr/bin/cp $newFile $cfgFile");

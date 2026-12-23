@@ -181,7 +181,8 @@ for ($n = 0; $n < $maxTicks; $n++) {
         $raw = @file_get_contents($thermal);
         if ($raw !== false) {
             $t  = round((int) $raw / 1000, 1);
-            $ct = ($config['cfgTempOffset'] == 'true') ? (int) $t + 38 : $t;
+            // correction +38 °C pour les cartes dont le capteur annonce une valeur trop basse (option de Config)
+            $ct = (int) round($t) + (($config['cfgTempOffset'] == 'true') ? 38 : 0);
             if ($ct !== $prev['ct']) {
                 $cpu['ct']  = $ct;
                 $prev['ct'] = $ct;

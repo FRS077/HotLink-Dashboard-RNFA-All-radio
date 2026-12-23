@@ -9,7 +9,8 @@
 #   À chaque mise à jour, il :
 #     1. sauvegarde /var/www/html dans /var/www/html.old
 #     2. récupère la dernière version de GitHub (FRS077/HotLink-Dashboard-RNFA-All-radio, branche main)
-#     3. copie le site (en gardant profiles/ et config.php, sans le dossier .git)
+#     3. copie le site (en gardant config.php, sans le dossier .git) ;
+#        mot de passe et copie de sécurité dans /var/lib/hotlink-dashboard
 #     4. installe /opt/rolink/scripts/hotlink-autoupdate (interrupteur de Config)
 #     5. se remplace lui-même par la version du dépôt
 #
@@ -89,7 +90,44 @@ if [ $? -ne 0 ] || [ ! -f "$TMP_DIR/index.php" ]; then
     exit 1
 fi
 
-# Mise à jour du site (profiles/ et config.php conservés, .git non copié)
+# Ce script s'installe (ou se remplace) tout de suite dans /usr/local/bin, pour le bouton « Mise à jour »
+# du Dashboard, même si une étape suivante échoue (nouveau fichier : celui en cours n'est pas touché)
+if [ -f "$TMP_DIR/assets/update-dash.sh" ] && bash -n "$TMP_DIR/assets/update-dash.sh"; then
+    mkdir -p /usr/local/bin
+    if install -o root -g root -m 755 "$TMP_DIR/assets/update-dash.sh" /usr/local/bin/update-dash.sh.new \
+        && mv -f /usr/local/bin/update-dash.sh.new /usr/local/bin/update-dash.sh; then
+        echo "Script de mise à jour installé : /usr/local/bin/update-dash.sh"
+    else
+        echo "Attention : impossible d'installer /usr/local/bin/update-dash.sh"
+    fi
+fi
+
+# Données privées du Dashboard (mot de passe, copie avant restauration) : /var/lib/hotlink-dashboard,
+# hors du site web. Reprise automatique depuis l'ancien dossier profiles/, qui est ensuite supprimé.
+DATA_DIR=/var/lib/hotlink-dashboard
+if [ ! -d "$DATA_DIR" ] || [ -e "$WEB_DIR/profiles" ]; then
+    mro=0
+    if findmnt -no OPTIONS / 2>/dev/null | grep -qw ro; then
+        mro=1
+        mount -o remount,rw / || { echo "Erreur : passage en écriture impossible"; exit 1; }
+    fi
+    mkdir -p "$DATA_DIR"
+    if [ -f "$WEB_DIR/profiles/hl-auth.php" ] && [ ! -f "$DATA_DIR/hl-auth.php" ]; then
+        cp -p "$WEB_DIR/profiles/hl-auth.php" "$DATA_DIR/hl-auth.php"
+    fi
+    if [ -f "$WEB_DIR/profiles/.avant-restauration.tar.gz" ] && [ ! -f "$DATA_DIR/avant-restauration.tar.gz" ]; then
+        cp -p "$WEB_DIR/profiles/.avant-restauration.tar.gz" "$DATA_DIR/avant-restauration.tar.gz"
+    fi
+    # l'ancien dossier n'est supprimé que si le mot de passe est bien à l'abri
+    if [ ! -f "$WEB_DIR/profiles/hl-auth.php" ] || [ -f "$DATA_DIR/hl-auth.php" ]; then
+        rm -rf "$WEB_DIR/profiles"
+    fi
+    chown -R www-data:www-data "$DATA_DIR"
+    chmod 750 "$DATA_DIR"
+    [ "$mro" = 1 ] && mount -o remount,ro /
+fi
+
+# Mise à jour du site (config.php conservé, .git non copié)
 echo "Mise à jour en cours..."
 if ! rsync -a --exclude='profiles/***' --exclude='config.php' --exclude='.git/' --exclude='.hl-commit' --exclude='.hl-version' --delete "$TMP_DIR/" "$WEB_DIR/"; then
     echo "Erreur : copie des fichiers échouée"
@@ -122,9 +160,7 @@ VDATE=$(git -C "$TMP_DIR" log -1 --format=%cd --date=format:'%d/%m/%Y' 2>/dev/nu
 VSHA=$(git -C "$TMP_DIR" log -1 --format=%h 2>/dev/null)
 echo "$VNUM|$VDATE|$VSHA" > "$WEB_DIR/.hl-version"
 echo "Version installée : $VNUM du $VDATE"
-# dossier des profils (absent du dépôt GitHub) : créé s'il manque
-mkdir -p "$WEB_DIR/profiles"
-chown -R www-data:www-data "$WEB_DIR"
+chown -R www-data:www-data "$WEB_DIR" "$DATA_DIR"
 
 # Script de l'interrupteur « Mise à jour automatique » (Config)
 if [ -f "$TMP_DIR/assets/hotlink-autoupdate" ] && [ -d /opt/rolink/scripts ]; then
@@ -149,14 +185,21 @@ CRON
     chmod 644 /etc/cron.d/hotlink-fixperms
     echo "Vérification automatique des droits installée."
 fi
-if ! grep -rqs 'NOPASSWD:/usr/local/bin/hotlink-fixperms' /etc/sudoers /etc/sudoers.d/; then
+# Ajoute une règle sudo d'une ligne dans /etc/sudoers.d (fichier, ligne).
+# Vérifiée par visudo s'il est présent ; sinon la ligne (fixe, écrite par ce script) est installée telle quelle.
+hl_sudoers_add() {
+    local f="$1" line="$2" tmp
     tmp=$(mktemp)
-    echo 'www-data ALL=(ALL) NOPASSWD:/usr/local/bin/hotlink-fixperms' > "$tmp"
-    if visudo -cf "$tmp" >/dev/null; then
-        install -o root -g root -m 440 "$tmp" /etc/sudoers.d/71_hotlink_fixperms
-        echo "Droit sudo de remise des droits ajouté."
+    echo "$line" > "$tmp"
+    if command -v visudo >/dev/null 2>&1 && ! visudo -cf "$tmp" >/dev/null 2>&1; then
+        echo "Attention : règle sudo refusée par visudo ($f)"
+        rm -f "$tmp"; return 1
     fi
-    rm -f "$tmp"
+    install -o root -g root -m 440 "$tmp" "/etc/sudoers.d/$f" && rm -f "$tmp"
+}
+if ! grep -rqs 'NOPASSWD:/usr/local/bin/hotlink-fixperms' /etc/sudoers /etc/sudoers.d/; then
+    hl_sudoers_add 71_hotlink_fixperms 'www-data ALL=(ALL) NOPASSWD:/usr/local/bin/hotlink-fixperms' \
+        && echo "Droit sudo de remise des droits ajouté."
 fi
 
 # Fichiers SVXLink de RoLink : le Dashboard n'y touche plus, sauf les 2 sons ci-dessous.
@@ -215,13 +258,14 @@ fi
 
 # Droit sudo de www-data pour ce script (bouton « Mise à jour » du Dashboard)
 if ! grep -rqs 'NOPASSWD:/usr/local/bin/update-dash.sh' /etc/sudoers /etc/sudoers.d/; then
-    tmp=$(mktemp)
-    echo 'www-data ALL=(ALL) NOPASSWD:/usr/local/bin/update-dash.sh' > "$tmp"
-    if visudo -cf "$tmp" >/dev/null; then
-        install -o root -g root -m 440 "$tmp" /etc/sudoers.d/70_hotlink_update
-        echo "Droit sudo de mise à jour ajouté."
-    fi
-    rm -f "$tmp"
+    hl_sudoers_add 70_hotlink_update 'www-data ALL=(ALL) NOPASSWD:/usr/local/bin/update-dash.sh' \
+        && echo "Droit sudo de mise à jour ajouté."
+fi
+# Le bouton « Mise à jour » passe le système en écriture avec /bin/mount (images où seul /usr/bin/mount est autorisé)
+if ! grep -rqs 'NOPASSWD:.*/bin/mount' /etc/sudoers /etc/sudoers.d/ \
+   || ! sudo -n -l -U www-data /bin/mount -o remount,rw / >/dev/null 2>&1; then
+    hl_sudoers_add 72_hotlink_mount 'www-data ALL=(ALL) NOPASSWD:/bin/mount -o remount\,rw /, /bin/mount -o remount\,ro /' \
+        && echo "Droit sudo de passage en écriture ajouté."
 fi
 
 # Version distante
@@ -231,11 +275,6 @@ if [ -f "$TMP_DIR/version" ]; then
     echo -e "Version distante : ${YELLOW}$(cat "$TMP_DIR/version")${NC}"
 fi
 
-# Ce script se remplace par la version du dépôt (nouveau fichier : celui en cours n'est pas touché)
-if [ -f "$TMP_DIR/assets/update-dash.sh" ] && bash -n "$TMP_DIR/assets/update-dash.sh"; then
-    install -o root -g root -m 755 "$TMP_DIR/assets/update-dash.sh" /usr/local/bin/update-dash.sh.new \
-        && mv -f /usr/local/bin/update-dash.sh.new /usr/local/bin/update-dash.sh
-fi
 
 echo "Mise à jour terminée avec succès."
 exit 0

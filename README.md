@@ -42,7 +42,7 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
 - **Horloge** temps réel : heure du HotLink (fuseau réglé dans Config) et heure UTC, dans la barre latérale ou en bandeau.
 
 **Configuration**
-- Wi-Fi (scan, réseaux, WPS), SVXLink avec profils, APRS, position, infos du node.
+- Wi-Fi (scan, réseaux, WPS), SVXLink (relais fixe : un seul réflecteur, sans profils), APRS, position, infos du node.
 - **Page SVXLink** en **mode expert** par défaut (aides masquées) ; un interrupteur passe en **mode débutant** pour afficher
   une explication sous chaque réglage. L'enregistrement ne modifie que les réglages de la page : le réflecteur (`HOSTS=`),
   le limiteur d'émission et l'indicatif APRS sont conservés tels quels.
@@ -50,9 +50,6 @@ Création de **FRS077 Romuald** pour les hotspots HotLink du groupe RNFA.
 - **Sauvegarde / restauration** de toute la configuration en un fichier.
 - **Mise à jour** du Dashboard en un clic, et **mise à jour automatique** chaque nuit (interrupteur dans la page *Mise à jour*).
 - **Version automatique** (`1.0.1`, `1.0.2`, `1.0.3`… avec la date) affichée en bas des pages ; **nouvelle version** signalée par un point discret sur *Mise à jour* et un lien en bas de page (vérification sur GitHub toutes les 5 minutes, immédiate à l'ouverture de la page *Mise à jour*).
-- **Profils SVXLink avec code DTMF** : chaque profil reçoit un code `9…#` (automatique ou choisi à la création ;
-  93, 939, 97 et 98 sont réservés). Cliquer sur le profil dans la page DTMF fait passer le HotLink sur
-  ce réflecteur.
 - **Position** (menu 07) : interrupteur `LOCATION_INFO` (envoi de la position du HotLink au réseau APRS
   et à la carte EchoLink) et réglage de la section `[LocationInfo]` de `rolink.conf`, avec explications en
   mode débutant et convertisseur de coordonnées GPS. Seules ces lignes sont modifiées
@@ -223,7 +220,7 @@ sudo mount -o remount,ro /
 ## Mettre à jour
 
 Chaque mise à jour récupère la dernière version publiée sur ce dépôt (branche `main`).
-Vos réglages sont **conservés** : dossier `profiles/` (profils SVXLink) et `config.php`
+Vos réglages sont **conservés** : `config.php` et le mot de passe du Dashboard (`/var/lib/hotlink-dashboard/`)
 (réglages du Dashboard). L'ancienne version est gardée dans `/var/www/html.old`.
 
 ### 1. Depuis le Dashboard (le plus simple)
@@ -281,7 +278,7 @@ Si le script de mise à jour est absent ou cassé :
 sudo mount -o remount,rw /
 sudo cp -a /var/www/html /var/www/html.old
 git clone https://github.com/FRS077/HotLink-Dashboard-RNFA-All-radio.git /tmp/HotLink-Dashboard-RNFA-All-radio
-sudo rsync -a --exclude='profiles/***' --exclude='config.php' --exclude='.git/' --delete /tmp/HotLink-Dashboard-RNFA-All-radio/ /var/www/html/
+sudo rsync -a --exclude='config.php' --exclude='.git/' --delete /tmp/HotLink-Dashboard-RNFA-All-radio/ /var/www/html/
 sudo chown -R www-data /var/www/html
 sudo mount -o remount,ro /
 ```
@@ -310,9 +307,9 @@ La version installée est affichée en bas de chaque page et dans le menu **Mise
 **Config → Sauvegarde de la configuration**
 
 - **Télécharger la sauvegarde** : un fichier `hotlink-<nom>-<date>.tar.gz` contenant la configuration SVXLink et
-  les profils, les infos du node et les réglages du Dashboard.
+  les infos du node et les réglages du Dashboard.
 - **Restaurer** : choisissez un fichier de sauvegarde. La configuration actuelle est d'abord mise de côté
-  (`profiles/.avant-restauration.tar.gz`), puis HotLink redémarre.
+  (`/var/lib/hotlink-dashboard/avant-restauration.tar.gz`), puis HotLink redémarre.
 
 Le mot de passe du Dashboard et le Wi-Fi ne sont **pas** inclus.
 La sauvegarde contient la **clé d'authentification du réflecteur** : ne la partagez pas.
@@ -421,6 +418,11 @@ sudo systemctl restart rolink.service
 sudo mount -o remount,ro /
 ```
 
+**La température CPU affichée est fausse (environ 38 °C de trop ou de moins)**
+Comparez avec `cat /sys/class/thermal/thermal_zone0/temp` (valeur en millièmes de degré : `31960` = 32 °C).
+Selon le modèle d'Orange Pi Zero et le système, le capteur peut annoncer une valeur trop basse d'environ 38 °C :
+cochez alors **Config → Corriger la température (+38 °C)**. Sinon, laissez cette case décochée.
+
 **Le HotLink émet une seconde, 30 s après un passage**
 C'est normal : le TG est libéré (`Selecting TG #0`, réglage `TG_SELECT_TIMEOUT=30`) et le HotLink le signale par un bip.
 
@@ -445,10 +447,10 @@ Il est lu dans `/tmp/svxlink.log`, effacé à chaque redémarrage. Vérifiez la 
 `grep -i talker /tmp/svxlink.log | tail -5`
 
 **Mot de passe du Dashboard oublié**
-Le mot de passe est enregistré chiffré dans `/var/www/html/profiles/hl-auth.php`. Pour le supprimer, en SSH :
+Le mot de passe est enregistré chiffré dans `/var/lib/hotlink-dashboard/hl-auth.php`. Pour le supprimer, en SSH :
 ```
 sudo mount -o remount,rw /
-sudo rm /var/www/html/profiles/hl-auth.php
+sudo rm /var/lib/hotlink-dashboard/hl-auth.php
 sudo mount -o remount,ro /
 ```
 Le Dashboard est alors accessible sans mot de passe : définissez-en un nouveau dans **Config**.
@@ -468,8 +470,7 @@ Tous les HotLinks se mettent à jour depuis la branche **`main`** de ce dépôt.
 1. **Numéro de version : automatique.** Le fichier `version` contient la version de départ (`1.0.1`).
    Chaque publication suivante ajoute 1 : `1.0.1`, puis `1.0.2`, `1.0.3`… (date de la publication affichée à côté).
    Pour passer à une nouvelle série, écrivez par exemple `1.1` dans `version` : la numérotation repart à `1.1`.
-   **Noms des réflecteurs** (tuile *Réflecteur* du Statut) : le nom du **profil SVXLink** créé sur le HotLink pour
-   cette adresse ; à défaut, la liste commune `assets/reflecteurs.txt` (une ligne `adresse | nom`, ex. `rnfa.fr | RNFA`) ;
+   **Noms des réflecteurs** (tuile *Réflecteur* du Statut) : la liste commune `assets/reflecteurs.txt` (une ligne `adresse | nom`, ex. `rnfa.fr | RNFA`) ;
    à défaut, l'adresse du réflecteur.
 2. Publiez :
    ```
@@ -482,10 +483,10 @@ Tous les HotLinks se mettent à jour depuis la branche **`main`** de ce dépôt.
 `git add -A` est nécessaire pour que les fichiers supprimés le soient aussi sur les HotLinks
 (la mise à jour utilise `rsync --delete`).
 
-Fichiers propres au HotLink, jamais publiés : le dossier `profiles/` (profils avec les mots de passe des réflecteurs,
-mot de passe chiffré du Dashboard) : seul `profiles/LISEZMOI.txt` est publié, le reste est exclu
-par le fichier `.gitignore` à la racine du dépôt. Le dossier est aussi recréé automatiquement s'il manque. `config.php` est publié avec les réglages par défaut mais n'est
-jamais écrasé par les mises à jour.
+Fichiers propres au HotLink, jamais publiés : le mot de passe chiffré du Dashboard et la copie de sécurité avant
+restauration, rangés hors du site dans `/var/lib/hotlink-dashboard/` (l'ancien dossier `profiles/` y est repris
+automatiquement puis supprimé). `config.php` est publié avec les réglages par défaut mais n'est jamais écrasé par
+les mises à jour.
 
 ---
 
