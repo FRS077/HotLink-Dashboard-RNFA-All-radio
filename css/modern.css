@@ -1380,3 +1380,10 @@ html:not([data-theme="dark"]) #onair .hl-wk { filter: drop-shadow(0 0 4px rgba(2
     font-size: .9rem; animation: hl-toast-in .25s ease-out;
 }
 @keyframes hl-toast-in { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* All-Radio : point « nouvelle version » orange clignotant (menu Mise à jour + bas de page), dans les deux thèmes */
+@keyframes hl-upd-blink { 0%, 100% { opacity: 1; box-shadow: 0 0 6px 1px rgba(255, 140, 0, .85); } 50% { opacity: .2; box-shadow: none; } }
+.hl-new,
+.list-group-item.active .hl-new { background: #ff8c00; animation: hl-upd-blink 1.2s ease-in-out infinite; }
+.hl-fv .upd i { background: #ff8c00; animation: hl-upd-blink 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .hl-new, .hl-fv .upd i { animation: none; } }
